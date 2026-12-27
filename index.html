@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>和音帖 — 鍵盤で和音を鳴らし、進行を組む</title>
+<meta name="description" content="ルートと種類を選んで和音を鳴らす、コード進行を組んで棚に保存する、聴き取りクイズで位を上げる音楽帖。">
+<meta name="theme-color" content="#241a14">
+<style>
+:root{
+  --walnut:#241a14; --walnut-2:#32241b; --panel:#3a2a20; --ivory:#f6eeda; --ivory-dim:#d9c9a8;
+  --brass:#d9a441; --brass-deep:#a97a24; --felt:#7a2e2e; --ink:#2a1d13;
+  --on-dark:#f6eeda; --on-dark-dim:#cdb894; --line:rgba(246,238,218,.16);
+  --good:#8fce6e; --bad:#e88a7a;
+  --r-s:4px; --r-m:8px; --r-l:12px; --r-xl:16px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--walnut);color:var(--on-dark);
+  font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;line-height:1.65}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 56px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin:8px 0 4px}
+h1{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:clamp(28px,5vw,40px);margin:0;letter-spacing:.06em}
+.lede{color:var(--on-dark-dim);margin:0;max-width:62ch}
+.rank-chip{margin-left:auto;background:var(--panel);border:1px solid var(--line);border-radius:999px;
+  padding:6px 14px;font-size:14px;white-space:nowrap}
+.rank-chip b{color:var(--brass)}
+h2{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:20px;margin:0 0 4px;letter-spacing:.04em}
+section{margin-top:28px}
+.sec-note{color:var(--on-dark-dim);font-size:14px;margin:0 0 12px;max-width:70ch}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px;border-radius:var(--r-s)}
+/* 鍵盤（大胆さの1か所） */
+.piano-frame{background:linear-gradient(180deg,#4a3423,#2e2016);border:1px solid rgba(0,0,0,.5);
+  border-radius:var(--r-xl);padding:14px 14px 18px;box-shadow:0 18px 40px rgba(0,0,0,.45),0 3px 8px rgba(0,0,0,.4)}
+.chord-name{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:2px 4px 12px}
+.chord-name .big{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:clamp(30px,6vw,44px);color:var(--ivory)}
+.chord-name .tones{color:var(--ivory-dim);font-variant-numeric:tabular-nums}
+.chord-name .mood{color:var(--brass);font-size:14px}
+.keys{position:relative;display:flex;height:190px;user-select:none}
+.key-white{flex:1;background:linear-gradient(180deg,#fffaf0,#efe3c8);border:1px solid #b8a67f;border-top:none;
+  border-radius:0 0 6px 6px;padding:0;position:relative;color:#6b5836;font-size:11px}
+.key-white span{position:absolute;left:0;right:0;bottom:6px;text-align:center;pointer-events:none}
+.key-white.lit{background:linear-gradient(180deg,#ffe9b8,#f3c96b)}
+.key-black{position:absolute;top:0;width:4.6%;height:118px;background:linear-gradient(180deg,#3a3a3a,#0d0d0d);
+  border:1px solid #000;border-radius:0 0 5px 5px;padding:0;z-index:2;transform:translateX(-50%)}
+.key-black.lit{background:linear-gradient(180deg,#b9822e,#7c5514)}
+.key-white:active,.key-black:active{filter:brightness(.94)}
+.felt{height:8px;background:var(--felt);border-radius:2px;margin-bottom:0}
+/* 操作盤 */
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media(max-width:720px){.controls{grid-template-columns:1fr}.keys{height:150px}.key-black{height:94px}}
+.ctl{background:var(--walnut-2);border:1px solid var(--line);border-radius:var(--r-l);padding:14px 16px}
+.ctl h3{margin:0 0 10px;font-size:14px;color:var(--on-dark-dim);font-weight:600;letter-spacing:.08em}
+.chip-row{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);
+  background:transparent;color:var(--on-dark);font-variant-numeric:tabular-nums}
+.chip[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:var(--ink);font-weight:700}
+.chip:hover{border-color:var(--brass)}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{min-height:44px;padding:10px 18px;border-radius:var(--r-m);border:1px solid var(--line);
+  background:var(--panel);color:var(--on-dark)}
+.btn:hover{border-color:var(--brass)}
+.btn-primary{background:var(--brass);border-color:var(--brass);color:var(--ink);font-weight:700}
+.btn-primary:hover{background:#e5b557}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+/* 進行 */
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:560px){.slots{grid-template-columns:repeat(2,1fr)}}
+.slot{min-height:84px;border:1.5px dashed rgba(246,238,218,.3);border-radius:var(--r-l);
+  background:transparent;color:var(--on-dark-dim);padding:10px;text-align:center;width:100%}
+.slot.filled{border-style:solid;border-color:var(--brass-deep);background:var(--walnut-2);color:var(--on-dark)}
+.slot.playing{border-color:var(--brass);background:#4d3820}
+.slot .nm{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:24px;display:block}
+.slot .deg{font-size:12px;color:var(--on-dark-dim)}
+.preset-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+label.inline{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--on-dark-dim)}
+select,input[type="text"]{font:inherit;font-size:16px;min-height:44px;border-radius:var(--r-m);
+  border:1px solid var(--line);background:var(--walnut-2);color:var(--on-dark);padding:8px 10px}
+input[type="range"]{min-height:44px;accent-color:var(--brass)}
+/* クイズ・棚 */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:720px){.two-col{grid-template-columns:1fr}}
+.card{background:var(--walnut-2);border:1px solid var(--line);border-radius:var(--r-l);padding:16px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--on-dark-dim);font-size:14px;font-variant-numeric:tabular-nums}
+.stats b{color:var(--on-dark)}
+.quiz-msg{min-height:1.65em;margin:10px 0}
+.quiz-msg.good{color:var(--good)} .quiz-msg.bad{color:var(--bad)}
+.shelf{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.shelf li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--panel);
+  border:1px solid var(--line);border-radius:var(--r-m);padding:10px 12px}
+.shelf .prog{font-variant-numeric:tabular-nums}
+.shelf .nm{font-weight:700}
+.shelf .spacer{margin-left:auto;display:flex;gap:6px}
+.mini{min-height:44px;padding:6px 12px;border-radius:var(--r-s);border:1px solid var(--line);
+  background:transparent;color:var(--on-dark);font-size:14px}
+.mini:hover{border-color:var(--brass)}
+.empty{color:var(--on-dark-dim);font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(16px);opacity:0;
+  background:var(--ivory);color:var(--ink);padding:10px 18px;border-radius:999px;font-size:14px;
+  pointer-events:none;transition:opacity .2s ease,transform .2s ease;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+footer{margin-top:40px;color:var(--on-dark-dim);font-size:13px;border-top:1px solid var(--line);padding-top:14px}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>和音帖</h1>
+  <p class="lede">鍵盤の上で和音を鳴らし、コード進行を組んで棚に収め、耳で聴き分けて位を上げる帖。</p>
+  <div class="rank-chip" id="rankChip" aria-live="polite"></div>
+</header>
+
+<section aria-labelledby="h-piano">
+  <h2 id="h-piano">和音を鳴らす</h2>
+  <p class="sec-note">ルートと種類を選ぶと鍵盤に構成音が灯ります。鍵盤そのものも押せます（コンピュータのキー A〜K でも鳴ります）。</p>
+  <div class="piano-frame">
+    <div class="chord-name">
+      <span class="big" id="chordName">C</span>
+      <span class="tones" id="chordTones"></span>
+      <span class="mood" id="chordMood"></span>
+    </div>
+    <div class="felt" aria-hidden="true"></div>
+    <div class="keys" id="keys" role="group" aria-label="ピアノ鍵盤（2オクターブ）"></div>
+  </div>
+  <div class="controls">
+    <div class="ctl">
+      <h3>ルート</h3>
+      <div class="chip-row" id="rootRow" role="group" aria-label="ルート音"></div>
+    </div>
+    <div class="ctl">
+      <h3>和音の種類</h3>
+      <div class="chip-row" id="qualityRow" role="group" aria-label="和音の種類"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="playChord">和音を鳴らす</button>
+        <button class="btn" id="playArp">分散で鳴らす</button>
+        <button class="btn" id="addToProg">進行に入れる</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-prog">
+  <h2 id="h-prog">コード進行を組む</h2>
+  <p class="sec-note">4つの枠に和音を入れて再生します。枠を押すと空に戻ります。定番進行はキーで移調できます。</p>
+  <div class="preset-row">
+    <label class="inline">キー
+      <select id="keySelect" aria-label="キーを選ぶ"></select>
+    </label>
+    <span id="presetRow" class="preset-row" style="margin:0"></span>
+  </div>
+  <div class="slots" id="slots"></div>
+  <div class="btn-row">
+    <button class="btn btn-primary" id="playProg">進行を再生</button>
+    <label class="inline">速さ <input type="range" id="tempo" min="60" max="160" step="4" value="96" aria-label="テンポ（BPM）">
+      <span id="tempoVal">96 BPM</span></label>
+    <button class="btn" id="clearProg">枠を空にする</button>
+    <button class="btn" id="copyProg">進行をコピー</button>
+  </div>
+  <div class="btn-row">
+    <input type="text" id="shelfName" placeholder="棚に収める名前（例: 夜の帰り道）" maxlength="30" aria-label="保存する進行の名前" style="flex:1;min-width:200px">
+    <button class="btn" id="saveProg">棚に収める</button>
+  </div>
+</section>
+
+<div class="two-col">
+  <section aria-labelledby="h-quiz" style="margin-top:28px">
+    <div class="card">
+      <h2 id="h-quiz">聴き取り道場</h2>
+      <p class="sec-note">鳴った和音の種類を当てます。正解を重ねると出題の種類が増え、位が上がります。</p>
+      <div class="stats" id="quizStats"></div>
+      <p class="quiz-msg" id="quizMsg" aria-live="polite">「出題する」を押すと和音が鳴ります。</p>
+      <div class="chip-row" id="quizChoices" role="group" aria-label="和音の種類の選択肢"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="quizStart">出題する</button>
+        <button class="btn" id="quizReplay" disabled>もう一度聴く</button>
+      </div>
+    </div>
+  </section>
+  <section aria-labelledby="h-shelf" style="margin-top:28px">
+    <div class="card">
+      <h2 id="h-shelf">進行の棚</h2>
+      <p class="sec-note">収めた進行はこの端末に残ります。呼び出して枠に戻したり、その場で再生できます。</p>
+      <ul class="shelf" id="shelf"></ul>
+      <p class="empty" id="shelfEmpty">まだ何も収まっていません。進行を組んで「棚に収める」を押してみてください。</p>
+    </div>
+  </section>
+</div>
+
+<footer>和音帖 — Museの工房。音はWeb Audioでその場で合成しています。記録と棚はこのブラウザのlocalStorageに保存されます。</footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ===== 純粋ロジック（検証対象） ===== */
+const NOTE_NAMES=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const QUALITIES={
+  maj:{label:"メジャー",suffix:"",intervals:[0,4,7],mood:"明るく安定した響き"},
+  min:{label:"マイナー",suffix:"m",intervals:[0,3,7],mood:"切なく沈む響き"},
+  "7":{label:"セブンス",suffix:"7",intervals:[0,4,7,10],mood:"次へ進みたくなる緊張"},
+  maj7:{label:"メジャー7",suffix:"maj7",intervals:[0,4,7,11],mood:"都会的で浮遊する響き"},
+  min7:{label:"マイナー7",suffix:"m7",intervals:[0,3,7,10],mood:"柔らかく漂う響き"},
+  dim:{label:"ディミニッシュ",suffix:"dim",intervals:[0,3,6],mood:"不安定で劇的な響き"},
+  aug:{label:"オーギュメント",suffix:"aug",intervals:[0,4,8],mood:"夢のように膨らむ響き"},
+  sus4:{label:"サス4",suffix:"sus4",intervals:[0,5,7],mood:"解決を待つ宙吊りの響き"}
+};
+const QUALITY_KEYS=Object.keys(QUALITIES);
+function chordMidis(rootPc,quality,baseMidi){
+  const q=QUALITIES[quality]; if(!q||rootPc<0||rootPc>11) return [];
+  return q.intervals.map(iv=>baseMidi+rootPc+iv);
+}
+function chordName(rootPc,quality){ return NOTE_NAMES[rootPc]+QUALITIES[quality].suffix; }
+/* 定番進行: [度数(半音), 種類, ローマ数字] をキーで移調 */
+const PRESETS=[
+  {name:"王道進行",chords:[[5,"maj","IV"],[7,"maj","V"],[4,"min","iii"],[9,"min","vi"]]},
+  {name:"カノン進行",chords:[[0,"maj","I"],[7,"maj","V"],[9,"min","vi"],[4,"min","iii"]]},
+  {name:"小室進行",chords:[[9,"min","vi"],[5,"maj","IV"],[7,"maj","V"],[0,"maj","I"]]},
+  {name:"ジャズの ii–V–I",chords:[[2,"min7","ii7"],[7,"7","V7"],[0,"maj7","Imaj7"],[9,"min7","vi7"]]}
+];
+function transposePreset(preset,keyPc){
+  return preset.chords.map(([deg,q,roman])=>({root:(keyPc+deg)%12,quality:q,roman}));
+}
+const RANKS=[[0,"耳の見習い"],[5,"和音の聞き手"],[15,"響きの案内人"],[30,"進行の職人"],[60,"和音の匠"],[100,"和音帖の主"]];
+function rankFor(correct){ let r=RANKS[0][1]; for(const [n,name] of RANKS) if(correct>=n) r=name; return r; }
+function quizPool(correct){
+  if(correct<5) return ["maj","min"];
+  if(correct<15) return ["maj","min","7","maj7","min7"];
+  return QUALITY_KEYS.slice();
+}
+function sanitizeState(raw){
+  const empty={shelf:[],quiz:{correct:0,total:0,bestStreak:0}};
+  if(!raw||typeof raw!=="object") return empty;
+  const shelf=Array.isArray(raw.shelf)?raw.shelf.filter(it=>
+    it&&typeof it.name==="string"&&it.name.trim()&&Array.isArray(it.chords)&&it.chords.length>=1&&it.chords.length<=4&&
+    it.chords.every(c=>c&&Number.isInteger(c.root)&&c.root>=0&&c.root<=11&&QUALITY_KEYS.includes(c.quality))
+  ).slice(0,40).map(it=>({name:it.name.slice(0,30),chords:it.chords.map(c=>({root:c.root,quality:c.quality}))})):[];
+  const q=(raw.quiz&&typeof raw.quiz==="object")?raw.quiz:{};
+  const num=v=>(Number.isInteger(v)&&v>=0&&v<=100000)?v:0;
+  return {shelf,quiz:{correct:num(q.correct),total:num(q.total),bestStreak:num(q.bestStreak)}};
+}
+/* ===== ここからUI ===== */
+const $=id=>document.getElementById(id);
+const BASE=60; /* C4 */
+let root=0, quality="maj";
+let prog=[null,null,null,null];
+let state;
+try{ state=sanitizeState(JSON.parse(localStorage.getItem("waon-cho-v1")||"null")); }
+catch(e){ state=sanitizeState(null); }
+function save(){
+  try{ localStorage.setItem("waon-cho-v1",JSON.stringify(state)); return true; }
+  catch(e){ toast("保存できませんでした（ブラウザの保存領域を確認してください）"); return false; }
+}
+let toastTimer=null;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),2600); }
+
+/* 音 */
+let audioCtx=null;
+function ctx(){ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended") audioCtx.resume(); return audioCtx; }
+function tone(midi,when,dur,vel){
+  const ac=ctx(), t=ac.currentTime+when, f=440*Math.pow(2,(midi-69)/12);
+  const gain=ac.createGain(); gain.gain.setValueAtTime(0,t);
+  gain.gain.linearRampToValueAtTime(vel,t+0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0008,t+dur);
+  const o1=ac.createOscillator(); o1.type="triangle"; o1.frequency.value=f;
+  const o2=ac.createOscillator(); o2.type="sine"; o2.frequency.value=f*2;
+  const g2=ac.createGain(); g2.gain.value=0.25;
+  o1.connect(gain); o2.connect(g2); g2.connect(gain); gain.connect(ac.destination);
+  o1.start(t); o2.start(t); o1.stop(t+dur+0.05); o2.stop(t+dur+0.05);
+}
+function playChordMidis(midis,arp){
+  midis.forEach((m,i)=>tone(m,arp?i*0.14:0,arp?1.6:2.0,0.16));
+  tone(midis[0]-12,0,2.0,0.10); /* 低いルートを添える */
+}
+
+/* 鍵盤 */
+const WHITE=[0,2,4,5,7,9,11], BLACK_AFTER={0:1,2:3,5:6,7:8,9:10};
+const keyEls=new Map();
+function buildKeys(){
+  const box=$("keys"); let whiteIdx=0;
+  for(let oct=0;oct<2;oct++) for(const pc of WHITE){
+    const midi=BASE+oct*12+pc;
+    const b=document.createElement("button"); b.className="key-white"; b.type="button";
+    b.setAttribute("aria-label",NOTE_NAMES[pc]+(4+oct)+"の鍵盤");
+    b.innerHTML="<span>"+NOTE_NAMES[pc]+(4+oct)+"</span>";
+    b.addEventListener("click",()=>{ tone(midi,0,1.4,0.2); flashKey(midi); });
+    box.appendChild(b); keyEls.set(midi,b);
+    if(pc in BLACK_AFTER){
+      const bm=BASE+oct*12+BLACK_AFTER[pc];
+      const bk=document.createElement("button"); bk.className="key-black"; bk.type="button";
+      bk.style.left=((whiteIdx+1)/14*100)+"%";
+      bk.setAttribute("aria-label",NOTE_NAMES[BLACK_AFTER[pc]]+(4+oct)+"の鍵盤");
+      bk.addEventListener("click",()=>{ tone(bm,0,1.4,0.2); flashKey(bm); });
+      box.appendChild(bk); keyEls.set(bm,bk);
+    }
+    whiteIdx++;
+  }
+}
+function flashKey(midi){ const el=keyEls.get(midi); if(!el) return;
+  el.classList.add("lit"); setTimeout(()=>renderChord(),260); }
+function renderChord(){
+  const midis=chordMidis(root,quality,BASE);
+  for(const [m,el] of keyEls) el.classList.toggle("lit",midis.includes(m));
+  $("chordName").textContent=chordName(root,quality);
+  $("chordTones").textContent="構成音: "+midis.map(m=>NOTE_NAMES[m%12]).join(" – ");
+  $("chordMood").textContent=QUALITIES[quality].mood;
+  document.querySelectorAll("#rootRow .chip").forEach((c,i)=>c.setAttribute("aria-pressed",String(i===root)));
+  document.querySelectorAll("#qualityRow .chip").forEach(c=>c.setAttribute("aria-pressed",String(c.dataset.q===quality)));
+}
+function buildChips(){
+  NOTE_NAMES.forEach((n,i)=>{ const b=document.createElement("button"); b.className="chip"; b.type="button";
+    b.textContent=n; b.setAttribute("aria-pressed","false");
+    b.addEventListener("click",()=>{ root=i; renderChord(); playChordMidis(chordMidis(root,quality,BASE),false); });
+    $("rootRow").appendChild(b); });
+  QUALITY_KEYS.forEach(q=>{ const b=document.createElement("button"); b.className="chip"; b.type="button";
+    b.dataset.q=q; b.textContent=QUALITIES[q].label; b.setAttribute("aria-pressed","false");
+    b.addEventListener("click",()=>{ quality=q; renderChord(); playChordMidis(chordMidis(root,quality,BASE),false); });
+    $("qualityRow").appendChild(b); });
+  NOTE_NAMES.forEach((n,i)=>{ const o=document.createElement("option"); o.value=i; o.textContent=n+" メジャー";
+    $("keySelect").appendChild(o); });
+  PRESETS.forEach((p,idx)=>{ const b=document.createElement("button"); b.className="chip"; b.type="button";
+    b.textContent=p.name; b.addEventListener("click",()=>loadPreset(idx)); $("presetRow").appendChild(b); });
+}
+function loadPreset(idx){
+  const key=Number($("keySelect").value);
+  prog=transposePreset(PRESETS[idx],key).map(c=>({root:c.root,quality:c.quality,roman:c.roman}));
+  renderProg(); toast(PRESETS[idx].name+"を"+NOTE_NAMES[key]+"キーで枠に入れました");
+}
+/* 進行 */
+function renderProg(playingIdx){
+  const box=$("slots"); box.innerHTML="";
+  prog.forEach((c,i)=>{
+    const b=document.createElement("button"); b.type="button";
+    b.className="slot"+(c?" filled":"")+(i===playingIdx?" playing":"");
+    if(c){ b.innerHTML="<span class='nm'></span><span class='deg'></span>";
+      b.querySelector(".nm").textContent=chordName(c.root,c.quality);
+      b.querySelector(".deg").textContent=(c.roman?c.roman+" ・ ":"")+QUALITIES[c.quality].label+"（押すと空に）";
+      b.setAttribute("aria-label",(i+1)+"枠目 "+chordName(c.root,c.quality)+"、押すと空にする");
+    }else{ b.textContent=(i+1)+"枠目（空）"; b.setAttribute("aria-label",(i+1)+"枠目は空"); }
+    b.addEventListener("click",()=>{ if(prog[i]){ prog[i]=null; renderProg(); } });
+    box.appendChild(b);
+  });
+}
+let progTimers=[];
+function playProg(chords){
+  progTimers.forEach(clearTimeout); progTimers=[];
+  const filled=chords.map((c,i)=>({c,i})).filter(x=>x.c);
+  if(!filled.length){ toast("枠に和音が入っていません"); return; }
+  const beat=60/Number($("tempo").value)*2; /* 1和音=2拍 */
+  filled.forEach(({c,i},k)=>{
+    progTimers.push(setTimeout(()=>{
+      playChordMidis(chordMidis(c.root,c.quality,BASE),false);
+      if(chords===prog) renderProg(i);
+    },k*beat*1000));
+  });
+  progTimers.push(setTimeout(()=>{ if(chords===prog) renderProg(); },filled.length*beat*1000));
+}
+/* 棚 */
+function renderShelf(){
+  const ul=$("shelf"); ul.innerHTML="";
+  $("shelfEmpty").style.display=state.shelf.length?"none":"";
+  state.shelf.forEach((it,idx)=>{
+    const li=document.createElement("li");
+    const nm=document.createElement("span"); nm.className="nm"; nm.textContent=it.name;
+    const pr=document.createElement("span"); pr.className="prog";
+    pr.textContent=it.chords.map(c=>chordName(c.root,c.quality)).join(" → ");
+    const sp=document.createElement("span"); sp.className="spacer";
+    const play=document.createElement("button"); play.className="mini"; play.type="button"; play.textContent="再生";
+    play.addEventListener("click",()=>playProg(it.chords));
+    const load=document.createElement("button"); load.className="mini"; load.type="button"; load.textContent="枠へ";
+    load.addEventListener("click",()=>{ prog=[0,1,2,3].map(i=>it.chords[i]?{...it.chords[i]}:null); renderProg(); toast("「"+it.name+"」を枠に戻しました"); });
+    const del=document.createElement("button"); del.className="mini"; del.type="button"; del.textContent="外す";
+    del.setAttribute("aria-label","「"+it.name+"」を棚から外す");
+    del.addEventListener("click",()=>{ state.shelf.splice(idx,1); if(save()){ renderShelf(); toast("棚から外しました"); } });
+    sp.append(play,load,del); li.append(nm,pr,sp); ul.appendChild(li);
+  });
+}
+/* クイズ */
+let quizAnswer=null, streak=0;
+function renderQuizStats(){
+  const q=state.quiz;
+  $("quizStats").innerHTML="正解 <b>"+q.correct+"</b> / 出題 <b>"+q.total+"</b> ・ 連続 <b>"+streak+
+    "</b>（最高 "+q.bestStreak+"）・ 出題範囲 <b>"+quizPool(q.correct).length+"種類</b>";
+  $("rankChip").innerHTML="位: <b>"+rankFor(q.correct)+"</b>（正解 "+q.correct+"）";
+}
+function startQuiz(){
+  const pool=quizPool(state.quiz.correct);
+  const q=pool[Math.floor(Math.random()*pool.length)];
+  const r=Math.floor(Math.random()*12);
+  quizAnswer={root:r,quality:q};
+  const box=$("quizChoices"); box.innerHTML="";
+  pool.forEach(k=>{ const b=document.createElement("button"); b.className="chip"; b.type="button";
+    b.textContent=QUALITIES[k].label;
+    b.addEventListener("click",()=>answerQuiz(k)); box.appendChild(b); });
+  $("quizMsg").textContent="鳴った和音の種類はどれでしょう。";
+  $("quizMsg").className="quiz-msg";
+  $("quizReplay").disabled=false;
+  playChordMidis(chordMidis(r,q,BASE),true);
+}
+function answerQuiz(k){
+  if(!quizAnswer) return;
+  const ok=k===quizAnswer.quality;
+  state.quiz.total++;
+  if(ok){ state.quiz.correct++; streak++;
+    state.quiz.bestStreak=Math.max(state.quiz.bestStreak,streak);
+    $("quizMsg").textContent="正解。"+chordName(quizAnswer.root,quizAnswer.quality)+"（"+QUALITIES[quizAnswer.quality].label+"）でした。";
+    $("quizMsg").className="quiz-msg good";
+  }else{ streak=0;
+    $("quizMsg").textContent="残念、正しくは"+chordName(quizAnswer.root,quizAnswer.quality)+"（"+QUALITIES[quizAnswer.quality].label+"）でした。";
+    $("quizMsg").className="quiz-msg bad";
+  }
+  root=quizAnswer.root; quality=quizAnswer.quality; renderChord();
+  quizAnswer=null; $("quizReplay").disabled=true;
+  document.querySelectorAll("#quizChoices .chip").forEach(b=>b.disabled=true);
+  save(); renderQuizStats();
+}
+/* 配線 */
+$("playChord").addEventListener("click",()=>playChordMidis(chordMidis(root,quality,BASE),false));
+$("playArp").addEventListener("click",()=>playChordMidis(chordMidis(root,quality,BASE),true));
+$("addToProg").addEventListener("click",()=>{
+  const i=prog.findIndex(c=>!c);
+  if(i<0){ toast("枠が4つとも埋まっています。枠を押して空けてください"); return; }
+  prog[i]={root,quality}; renderProg(); toast(chordName(root,quality)+"を"+(i+1)+"枠目に入れました");
+});
+$("playProg").addEventListener("click",()=>playProg(prog));
+$("clearProg").addEventListener("click",()=>{ prog=[null,null,null,null]; renderProg(); });
+$("tempo").addEventListener("input",e=>{ $("tempoVal").textContent=e.target.value+" BPM"; });
+$("copyProg").addEventListener("click",async()=>{
+  const filled=prog.filter(Boolean);
+  if(!filled.length){ toast("枠に和音が入っていません"); return; }
+  const text=filled.map(c=>chordName(c.root,c.quality)).join(" → ");
+  try{ await navigator.clipboard.writeText(text); toast("進行をコピーしました: "+text); }
+  catch(e){ toast("コピーできませんでした: "+text); }
+});
+$("saveProg").addEventListener("click",()=>{
+  const filled=prog.filter(Boolean);
+  if(!filled.length){ toast("枠に和音が入っていません"); return; }
+  const name=$("shelfName").value.trim()||("進行 "+(state.shelf.length+1));
+  state.shelf.unshift({name,chords:filled.map(c=>({root:c.root,quality:c.quality}))});
+  state.shelf=state.shelf.slice(0,40);
+  if(save()){ renderShelf(); $("shelfName").value=""; toast("「"+name+"」を棚に収めました"); }
+});
+$("quizStart").addEventListener("click",startQuiz);
+$("quizReplay").addEventListener("click",()=>{
+  if(quizAnswer) playChordMidis(chordMidis(quizAnswer.root,quizAnswer.quality,BASE),true);
+});
+const KEYMAP={a:60,w:61,s:62,e:63,d:64,f:65,t:66,g:67,y:68,h:69,u:70,j:71,k:72};
+document.addEventListener("keydown",e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  const tag=(e.target.tagName||"").toLowerCase();
+  if(tag==="input"||tag==="select"||tag==="textarea") return;
+  const midi=KEYMAP[e.key.toLowerCase()];
+  if(midi){ tone(midi,0,1.4,0.2); flashKey(midi); }
+});
+buildKeys(); buildChips(); renderChord(); renderProg(); renderShelf(); renderQuizStats();
+</script>
+</body>
+</html>
