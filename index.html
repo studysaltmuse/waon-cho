@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>和音帖 — 鍵盤で和音を鳴らし、進行を組む</title>
-<meta name="description" content="ルートと種類を選んで和音を鳴らす、コード進行を組んでループ再生・棚に保存する、種類別の成績つき聴き取りクイズで位を上げる音楽帖。">
+<meta name="description" content="ルート・種類・転回形を選んで和音を鳴らし、コード進行を組んでなめらかな声部進行に整え、棚に保存する音楽帖。種類別の成績つき聴き取りクイズで位が上がります。">
 <meta name="theme-color" content="#241a14">
 <style>
 :root{
@@ -43,23 +43,26 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
   border-radius:0 0 6px 6px;padding:0;position:relative;color:#6b5836;font-size:11px}
 .key-white span{position:absolute;left:0;right:0;bottom:6px;text-align:center;pointer-events:none}
 .key-white.lit{background:linear-gradient(180deg,#ffe9b8,#f3c96b)}
-.key-black{position:absolute;top:0;width:4.6%;height:118px;background:linear-gradient(180deg,#3a3a3a,#0d0d0d);
-  border:1px solid #000;border-radius:0 0 5px 5px;padding:0;z-index:2;transform:translateX(-50%)}
-.key-black.lit{background:linear-gradient(180deg,#b9822e,#7c5514)}
+.key-black{position:absolute;top:0;width:max(24px,4.6%);height:118px;background:transparent;
+  border:none;padding:0;z-index:2;transform:translateX(-50%)}
+.key-black::after{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:62%;height:100%;
+  background:linear-gradient(180deg,#3a3a3a,#0d0d0d);border:1px solid #000;border-radius:0 0 5px 5px}
+.key-black.lit::after{background:linear-gradient(180deg,#b9822e,#7c5514)}
 .key-white:active,.key-black:active{filter:brightness(.94)}
 .felt{height:8px;background:var(--felt);border-radius:2px;margin-bottom:0}
 /* 操作盤 */
 .controls{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
 @media(max-width:720px){.controls{grid-template-columns:1fr}.keys{height:150px}.key-black{height:94px}}
+@media(max-width:560px){.piano-frame{padding:10px 6px 12px}}
 .ctl{background:var(--walnut-2);border:1px solid var(--line);border-radius:var(--r-l);padding:14px 16px}
 .ctl h3{margin:0 0 10px;font-size:14px;color:var(--on-dark-dim);font-weight:600;letter-spacing:.08em}
 .chip-row{display:flex;flex-wrap:wrap;gap:8px}
-.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);
+.chip{min-height:48px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);
   background:transparent;color:var(--on-dark);font-variant-numeric:tabular-nums}
 .chip[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:var(--ink);font-weight:700}
 .chip:hover{border-color:var(--brass)}
 .btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.btn{min-height:44px;padding:10px 18px;border-radius:var(--r-m);border:1px solid var(--line);
+.btn{min-height:48px;padding:10px 18px;border-radius:var(--r-m);border:1px solid var(--line);
   background:var(--panel);color:var(--on-dark)}
 .btn:hover{border-color:var(--brass)}
 .btn-primary{background:var(--brass);border-color:var(--brass);color:var(--ink);font-weight:700}
@@ -76,9 +79,9 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .slot .deg{font-size:12px;color:var(--on-dark-dim)}
 .preset-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 label.inline{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--on-dark-dim)}
-select,input[type="text"]{font:inherit;font-size:16px;min-height:44px;border-radius:var(--r-m);
+select,input[type="text"]{font:inherit;font-size:16px;min-height:48px;border-radius:var(--r-m);
   border:1px solid var(--line);background:var(--walnut-2);color:var(--on-dark);padding:8px 10px}
-input[type="range"]{min-height:44px;accent-color:var(--brass)}
+input[type="range"]{min-height:48px;accent-color:var(--brass)}
 /* クイズ・棚 */
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:720px){.two-col{grid-template-columns:1fr}}
@@ -93,7 +96,7 @@ input[type="range"]{min-height:44px;accent-color:var(--brass)}
 .shelf .prog{font-variant-numeric:tabular-nums}
 .shelf .nm{font-weight:700}
 .shelf .spacer{margin-left:auto;display:flex;gap:6px}
-.mini{min-height:44px;padding:6px 12px;border-radius:var(--r-s);border:1px solid var(--line);
+.mini{min-height:48px;padding:6px 12px;border-radius:var(--r-s);border:1px solid var(--line);
   background:transparent;color:var(--on-dark);font-size:14px}
 .mini:hover{border-color:var(--brass)}
 .empty{color:var(--on-dark-dim);font-size:14px}
@@ -102,6 +105,7 @@ input[type="range"]{min-height:44px;accent-color:var(--brass)}
 .byq-bar{height:8px;background:rgba(246,238,218,.12);border-radius:4px;overflow:hidden}
 .byq-bar i{display:block;height:100%;background:var(--brass);border-radius:4px}
 .byq-row.weak{color:var(--bad)}
+.inv-note{color:var(--on-dark-dim);font-size:13px;margin:8px 0 0}
 .undo-row{display:none;align-items:center;gap:10px;margin-top:10px;font-size:14px;color:var(--on-dark-dim)}
 .undo-row.show{display:flex}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(16px);opacity:0;
@@ -122,7 +126,7 @@ footer{margin-top:40px;color:var(--on-dark-dim);font-size:13px;border-top:1px so
 
 <section aria-labelledby="h-piano">
   <h2 id="h-piano">和音を鳴らす</h2>
-  <p class="sec-note">ルートと種類を選ぶと鍵盤に構成音が灯ります。鍵盤そのものも押せます（コンピュータのキー A〜K でも鳴ります）。</p>
+  <p class="sec-note">ルート・種類・転回形を選ぶと鍵盤に構成音が灯ります。転回形は同じ和音のまま最低音を替える形で、進行の流れがなめらかになります。鍵盤そのものも押せます（コンピュータのキー A〜K でも鳴ります）。</p>
   <div class="piano-frame">
     <div class="chord-name">
       <span class="big" id="chordName">C</span>
@@ -140,6 +144,9 @@ footer{margin-top:40px;color:var(--on-dark-dim);font-size:13px;border-top:1px so
     <div class="ctl">
       <h3>和音の種類</h3>
       <div class="chip-row" id="qualityRow" role="group" aria-label="和音の種類"></div>
+      <h3 style="margin-top:14px">転回形（最低音）</h3>
+      <div class="chip-row" id="invRow" role="group" aria-label="転回形"></div>
+      <p class="inv-note" id="invNote"></p>
       <div class="btn-row">
         <button class="btn btn-primary" id="playChord">和音を鳴らす</button>
         <button class="btn" id="playArp">分散で鳴らす</button>
@@ -151,7 +158,7 @@ footer{margin-top:40px;color:var(--on-dark-dim);font-size:13px;border-top:1px so
 
 <section aria-labelledby="h-prog">
   <h2 id="h-prog">コード進行を組む</h2>
-  <p class="sec-note">4つの枠に和音を入れて再生します（ループ再生もできます）。枠を押すと空に戻ります。定番進行はキーで移調でき、組んだ進行は再読み込みしても残ります。</p>
+  <p class="sec-note">4つの枠に和音を入れて再生します（ループ再生もできます）。枠を押すと空に戻ります。定番進行はキーで移調でき、組んだ進行は再読み込みしても残ります。「転回形でなめらかにする」は各和音の転回形を選び直して、音の移動が一番少なくなる並びにします。</p>
   <div class="preset-row">
     <label class="inline">キー
       <select id="keySelect" aria-label="キーを選ぶ"></select>
@@ -166,6 +173,7 @@ footer{margin-top:40px;color:var(--on-dark-dim);font-size:13px;border-top:1px so
     <button class="chip" id="loopProg" aria-pressed="false">ループ再生</button>
     <button class="btn" id="stopProg">停止</button>
     <button class="btn" id="clearProg">枠を空にする</button>
+    <button class="btn" id="smoothProg">転回形でなめらかにする</button>
     <button class="btn" id="copyProg">進行をコピー</button>
   </div>
   <div class="btn-row">
@@ -224,6 +232,78 @@ function chordMidis(rootPc,quality,baseMidi){
   return q.intervals.map(iv=>baseMidi+rootPc+iv);
 }
 function chordName(rootPc,quality){ return NOTE_NAMES[rootPc]+QUALITIES[quality].suffix; }
+/* 転回形: 構成音を下から順に1オクターブ上へ回す。最低音が替わる */
+const INVERSION_LABELS=["基本形","第1転回形","第2転回形","第3転回形"];
+const INVERSION_NOTES=["ルートが最低音。どっしり安定して、始まりと終わりに向きます。",
+  "3度が最低音。軽やかで、次の和音へ流れやすくなります。",
+  "5度が最低音。浮遊感があり、途中のつなぎに向きます。",
+  "7度が最低音。緊張が強く、解決へ引っ張られます。"];
+function clampInversion(quality,inv){
+  const n=QUALITIES[quality]?QUALITIES[quality].intervals.length:1;
+  return (Number.isInteger(inv)&&inv>=0&&inv<n)?inv:0;
+}
+function chordOffsets(quality,inv){
+  const iv=QUALITIES[quality].intervals, k=clampInversion(quality,inv);
+  return iv.slice(k).concat(iv.slice(0,k).map(x=>x+12));
+}
+function bassPc(rootPc,quality,inv){ return (rootPc+chordOffsets(quality,inv)[0])%12; }
+function chordNameInv(rootPc,quality,inv){
+  const k=clampInversion(quality,inv);
+  return chordName(rootPc,quality)+(k?"/"+NOTE_NAMES[bassPc(rootPc,quality,k)]:"");
+}
+function chordMidisInv(rootPc,quality,baseMidi,inv){
+  if(!QUALITIES[quality]||rootPc<0||rootPc>11) return [];
+  let midis=chordOffsets(quality,inv).map(o=>baseMidi+rootPc+o);
+  while(Math.max(...midis)>baseMidi+23) midis=midis.map(m=>m-12);
+  while(Math.min(...midis)<baseMidi) midis=midis.map(m=>m+12);
+  return midis;
+}
+/* 声部進行: 転回形の組み合わせをDPで探し、音の移動（半音）の合計を最小化。
+   最後の和音は基本形を少し優遇して、終わりの安定感を残す */
+function moveCost(a,b){
+  const n=Math.min(a.length,b.length); let c=Math.abs(a.length-b.length)*3;
+  for(let i=0;i<n;i++) c+=Math.abs(a[i]-b[i]);
+  return c;
+}
+function clampOct(oct){ return (oct===-1||oct===0||oct===1)?oct:0; }
+function chordMidisVoiced(c,baseMidi){
+  return chordMidisInv(c.root,c.quality,baseMidi,c.inv||0).map(m=>m+12*clampOct(c.oct));
+}
+function totalMovement(chords,baseMidi){
+  const filled=chords.filter(Boolean); let sum=0;
+  for(let i=1;i<filled.length;i++)
+    sum+=moveCost(chordMidisVoiced(filled[i-1],baseMidi),chordMidisVoiced(filled[i],baseMidi));
+  return sum;
+}
+function voiceLead(chords,baseMidi){
+  const filled=chords.filter(Boolean);
+  if(filled.length<2) return filled.map(c=>({inv:clampInversion(c.quality,c.inv||0),oct:clampOct(c.oct)}));
+  /* 転回形×オクターブの候補。音域は鍵盤の少し外まで許す */
+  const opts=filled.map(c=>{
+    const list=[];
+    QUALITIES[c.quality].intervals.forEach((_,inv)=>{
+      const base=chordMidisInv(c.root,c.quality,baseMidi,inv);
+      [-1,0,1].forEach(oct=>{
+        const midis=base.map(m=>m+12*oct);
+        if(Math.min(...midis)>=53&&Math.max(...midis)<=86) list.push({inv,oct,midis});
+      });
+    });
+    return list;
+  });
+  let dp=opts[0].map(o=>({cost:o.inv+Math.abs(o.oct)*2,path:[{inv:o.inv,oct:o.oct}]}));
+  for(let i=1;i<filled.length;i++){
+    const last=i===filled.length-1;
+    dp=opts[i].map(o=>{
+      let best=null;
+      opts[i-1].forEach((p,j)=>{
+        const cost=dp[j].cost+moveCost(p.midis,o.midis)+(last?o.inv*12+Math.abs(o.oct)*2:o.inv*0.25);
+        if(!best||cost<best.cost) best={cost,path:dp[j].path.concat({inv:o.inv,oct:o.oct})};
+      });
+      return best;
+    });
+  }
+  return dp.reduce((a,b)=>b.cost<a.cost?b:a).path;
+}
 /* 定番進行: [度数(半音), 種類, ローマ数字] をキーで移調 */
 const PRESETS=[
   {name:"王道進行",chords:[[5,"maj","IV"],[7,"maj","V"],[4,"min","iii"],[9,"min","vi"]]},
@@ -242,14 +322,15 @@ function quizPool(correct){
   return QUALITY_KEYS.slice();
 }
 function validChord(c){ return c&&Number.isInteger(c.root)&&c.root>=0&&c.root<=11&&QUALITY_KEYS.includes(c.quality); }
+function cleanChord(c){ return {root:c.root,quality:c.quality,inv:clampInversion(c.quality,c.inv),oct:clampOct(c.oct)}; }
 function sanitizeSlots(arr){
   if(!Array.isArray(arr)) return [null,null,null,null];
-  const out=[0,1,2,3].map(i=>validChord(arr[i])?{root:arr[i].root,quality:arr[i].quality}:null);
+  const out=[0,1,2,3].map(i=>validChord(arr[i])?cleanChord(arr[i]):null);
   return out;
 }
 function sanitizeState(raw){
-  const empty={shelf:[],quiz:{correct:0,total:0,bestStreak:0,byQ:{}},
-    draft:{prog:[null,null,null,null],tempo:96,key:0,root:0,quality:"maj"}};
+  const empty={shelf:[],quiz:{correct:0,total:0,bestStreak:0,byQ:{}},invHeard:[0,0,0,0],
+    draft:{prog:[null,null,null,null],tempo:96,key:0,root:0,quality:"maj",inv:0}};
   if(!raw||typeof raw!=="object") return empty;
   const shelf=Array.isArray(raw.shelf)?raw.shelf.filter(it=>
     it&&typeof it.name==="string"&&it.name.trim()&&Array.isArray(it.chords)&&it.chords.length>=1&&it.chords.length<=4&&
@@ -268,8 +349,12 @@ function sanitizeState(raw){
     tempo:(Number.isInteger(d.tempo)&&d.tempo>=60&&d.tempo<=160)?d.tempo:96,
     key:(Number.isInteger(d.key)&&d.key>=0&&d.key<=11)?d.key:0,
     root:(Number.isInteger(d.root)&&d.root>=0&&d.root<=11)?d.root:0,
-    quality:QUALITY_KEYS.includes(d.quality)?d.quality:"maj"};
-  return {shelf,quiz:{correct:num(q.correct),total:num(q.total),bestStreak:num(q.bestStreak),byQ},draft};
+    quality:QUALITY_KEYS.includes(d.quality)?d.quality:"maj",inv:0};
+  draft.inv=clampInversion(draft.quality,d.inv);
+  const invHeard=[0,1,2,3].map(i=>{
+    const v=Array.isArray(raw.invHeard)?raw.invHeard[i]:0;
+    return (Number.isInteger(v)&&v>=0)?Math.min(v,9999):0; });
+  return {shelf,quiz:{correct:num(q.correct),total:num(q.total),bestStreak:num(q.bestStreak),byQ},draft,invHeard};
 }
 /* 苦手な種類ほど重く。未出題は中くらい */
 function quizWeights(pool,byQ){
@@ -285,7 +370,7 @@ function pickWeighted(pool,weights,rnd){
 /* ===== ここからUI ===== */
 const $=id=>document.getElementById(id);
 const BASE=60; /* C4 */
-let root=0, quality="maj";
+let root=0, quality="maj", inv=0;
 let prog=[null,null,null,null];
 let state;
 try{ state=sanitizeState(JSON.parse(localStorage.getItem("waon-cho-v1")||"null")); }
@@ -295,8 +380,8 @@ function save(){
   catch(e){ toast("保存できませんでした（ブラウザの保存領域を確認してください）"); return false; }
 }
 function saveDraft(){
-  state.draft={prog:prog.map(c=>c?{root:c.root,quality:c.quality}:null),
-    tempo:Number($("tempo").value),key:Number($("keySelect").value),root,quality};
+  state.draft={prog:prog.map(c=>c?cleanChord(c):null),
+    tempo:Number($("tempo").value),key:Number($("keySelect").value),root,quality,inv};
   save();
 }
 let toastTimer=null;
@@ -320,7 +405,7 @@ function tone(midi,when,dur,vel){
 }
 function playChordMidis(midis,arp){
   midis.forEach((m,i)=>tone(m,arp?i*0.14:0,arp?1.6:2.0,0.16));
-  tone(midis[0]-12,0,2.0,0.10); /* 低いルートを添える */
+  tone(midis[0]-12,0,2.0,0.10); /* 最低音を1オクターブ下で添える（転回形では最低音が替わる） */
 }
 
 /* 鍵盤 */
@@ -348,23 +433,43 @@ function buildKeys(){
 }
 function flashKey(midi){ const el=keyEls.get(midi); if(!el) return;
   el.classList.add("lit"); setTimeout(()=>renderChord(),260); }
+function renderInversions(){
+  const box=$("invRow"); box.innerHTML="";
+  QUALITIES[quality].intervals.forEach((_,k)=>{
+    const b=document.createElement("button"); b.className="chip"; b.type="button";
+    b.textContent=INVERSION_LABELS[k]+"（"+NOTE_NAMES[bassPc(root,quality,k)]+"）";
+    b.setAttribute("aria-pressed",String(k===inv));
+    b.setAttribute("aria-label",INVERSION_LABELS[k]+"、最低音は"+NOTE_NAMES[bassPc(root,quality,k)]);
+    b.addEventListener("click",()=>{ inv=k; renderChord(); saveDraft(); playCurrent(false); });
+    box.appendChild(b);
+  });
+  const heard=state.invHeard.map((n,k)=>INVERSION_LABELS[k]+" "+n+"回").join("・");
+  $("invNote").textContent=INVERSION_NOTES[inv]+" 転回の足跡: "+heard+"。";
+}
+function playCurrent(arp){
+  playChordMidis(chordMidisInv(root,quality,BASE,inv),arp);
+  state.invHeard[inv]=Math.min(9999,state.invHeard[inv]+1);
+  save(); renderInversions();
+}
 function renderChord(){
-  const midis=chordMidis(root,quality,BASE);
+  inv=clampInversion(quality,inv);
+  const midis=chordMidisInv(root,quality,BASE,inv);
   for(const [m,el] of keyEls) el.classList.toggle("lit",midis.includes(m));
-  $("chordName").textContent=chordName(root,quality);
-  $("chordTones").textContent="構成音: "+midis.map(m=>NOTE_NAMES[m%12]).join(" – ");
-  $("chordMood").textContent=QUALITIES[quality].mood;
+  $("chordName").textContent=chordNameInv(root,quality,inv);
+  $("chordTones").textContent="構成音（低→高）: "+midis.map(m=>NOTE_NAMES[m%12]).join(" – ");
+  $("chordMood").textContent=QUALITIES[quality].mood+"・"+INVERSION_LABELS[inv];
+  renderInversions();
   document.querySelectorAll("#rootRow .chip").forEach((c,i)=>c.setAttribute("aria-pressed",String(i===root)));
   document.querySelectorAll("#qualityRow .chip").forEach(c=>c.setAttribute("aria-pressed",String(c.dataset.q===quality)));
 }
 function buildChips(){
   NOTE_NAMES.forEach((n,i)=>{ const b=document.createElement("button"); b.className="chip"; b.type="button";
     b.textContent=n; b.setAttribute("aria-pressed","false");
-    b.addEventListener("click",()=>{ root=i; renderChord(); saveDraft(); playChordMidis(chordMidis(root,quality,BASE),false); });
+    b.addEventListener("click",()=>{ root=i; renderChord(); saveDraft(); playCurrent(false); });
     $("rootRow").appendChild(b); });
   QUALITY_KEYS.forEach(q=>{ const b=document.createElement("button"); b.className="chip"; b.type="button";
     b.dataset.q=q; b.textContent=QUALITIES[q].label; b.setAttribute("aria-pressed","false");
-    b.addEventListener("click",()=>{ quality=q; renderChord(); saveDraft(); playChordMidis(chordMidis(root,quality,BASE),false); });
+    b.addEventListener("click",()=>{ quality=q; inv=clampInversion(quality,inv); renderChord(); saveDraft(); playCurrent(false); });
     $("qualityRow").appendChild(b); });
   NOTE_NAMES.forEach((n,i)=>{ const o=document.createElement("option"); o.value=i; o.textContent=n+" メジャー";
     $("keySelect").appendChild(o); });
@@ -383,9 +488,10 @@ function renderProg(playingIdx){
     const b=document.createElement("button"); b.type="button";
     b.className="slot"+(c?" filled":"")+(i===playingIdx?" playing":"");
     if(c){ b.innerHTML="<span class='nm'></span><span class='deg'></span>";
-      b.querySelector(".nm").textContent=chordName(c.root,c.quality);
-      b.querySelector(".deg").textContent=(c.roman?c.roman+" ・ ":"")+QUALITIES[c.quality].label+"（押すと空に）";
-      b.setAttribute("aria-label",(i+1)+"枠目 "+chordName(c.root,c.quality)+"、押すと空にする");
+      b.querySelector(".nm").textContent=chordNameInv(c.root,c.quality,c.inv||0);
+      b.querySelector(".deg").textContent=(c.roman?c.roman+" ・ ":"")+QUALITIES[c.quality].label+
+        ((c.inv||0)?"・"+INVERSION_LABELS[c.inv]:"")+"（押すと空に）";
+      b.setAttribute("aria-label",(i+1)+"枠目 "+chordNameInv(c.root,c.quality,c.inv||0)+"、押すと空にする");
     }else{ b.textContent=(i+1)+"枠目（空）"; b.setAttribute("aria-label",(i+1)+"枠目は空"); }
     b.addEventListener("click",()=>{ if(prog[i]){ prog[i]=null; stopProg(); renderProg(); saveDraft(); } });
     box.appendChild(b);
@@ -406,7 +512,7 @@ function playProg(chords){
     filled.forEach(({c,i},k)=>{
       progTimers.push(setTimeout(()=>{
         if(gen!==playGen) return;
-        playChordMidis(chordMidis(c.root,c.quality,BASE),false);
+        playChordMidis(chordMidisVoiced(c,BASE),false);
         if(chords===prog) renderProg(i);
       },k*beat*1000));
     });
@@ -426,7 +532,7 @@ function renderShelf(){
     const li=document.createElement("li");
     const nm=document.createElement("span"); nm.className="nm"; nm.textContent=it.name;
     const pr=document.createElement("span"); pr.className="prog";
-    pr.textContent=it.chords.map(c=>c?chordName(c.root,c.quality):"（空）").join(" → ");
+    pr.textContent=it.chords.map(c=>c?chordNameInv(c.root,c.quality,c.inv||0):"（空）").join(" → ");
     const sp=document.createElement("span"); sp.className="spacer";
     const play=document.createElement("button"); play.className="mini"; play.type="button"; play.textContent="再生";
     play.addEventListener("click",()=>playProg(it.chords));
@@ -505,18 +611,18 @@ function answerQuiz(k){
     $("quizMsg").textContent="残念、正しくは"+chordName(quizAnswer.root,quizAnswer.quality)+"（"+QUALITIES[quizAnswer.quality].label+"）でした。";
     $("quizMsg").className="quiz-msg bad";
   }
-  root=quizAnswer.root; quality=quizAnswer.quality; renderChord(); saveDraft();
+  root=quizAnswer.root; quality=quizAnswer.quality; inv=0; renderChord(); saveDraft();
   quizAnswer=null; $("quizReplay").disabled=true;
   document.querySelectorAll("#quizChoices .chip").forEach(b=>b.disabled=true);
   save(); renderQuizStats();
 }
 /* 配線 */
-$("playChord").addEventListener("click",()=>playChordMidis(chordMidis(root,quality,BASE),false));
-$("playArp").addEventListener("click",()=>playChordMidis(chordMidis(root,quality,BASE),true));
+$("playChord").addEventListener("click",()=>playCurrent(false));
+$("playArp").addEventListener("click",()=>playCurrent(true));
 $("addToProg").addEventListener("click",()=>{
   const i=prog.findIndex(c=>!c);
   if(i<0){ toast("枠が4つとも埋まっています。枠を押して空けてください"); return; }
-  prog[i]={root,quality}; renderProg(); saveDraft(); toast(chordName(root,quality)+"を"+(i+1)+"枠目に入れました");
+  prog[i]={root,quality,inv}; renderProg(); saveDraft(); toast(chordNameInv(root,quality,inv)+"を"+(i+1)+"枠目に入れました");
 });
 $("playProg").addEventListener("click",()=>playProg(prog));
 $("clearProg").addEventListener("click",()=>{ prog=[null,null,null,null]; stopProg(); renderProg(); saveDraft(); });
@@ -527,10 +633,21 @@ $("loopProg").addEventListener("click",()=>{
 });
 $("keySelect").addEventListener("change",saveDraft);
 $("tempo").addEventListener("input",e=>{ $("tempoVal").textContent=e.target.value+" BPM"; saveDraft(); });
+$("smoothProg").addEventListener("click",()=>{
+  const filled=prog.filter(Boolean);
+  if(filled.length<2){ toast("和音を2つ以上入れると、転回形でなめらかにできます"); return; }
+  const before=totalMovement(prog,BASE);
+  const voicings=voiceLead(prog,BASE); let k=0;
+  prog=prog.map(c=>c?{...c,inv:voicings[k].inv,oct:voicings[k++].oct}:null);
+  const after=totalMovement(prog,BASE);
+  stopProg(); renderProg(); saveDraft();
+  toast(after<before?"転回形を選び直しました。音の移動 "+before+" → "+after+" 半音"
+                    :"すでに一番なめらかな並びです（音の移動 "+after+" 半音）");
+});
 $("copyProg").addEventListener("click",async()=>{
   const filled=prog.filter(Boolean);
   if(!filled.length){ toast("枠に和音が入っていません"); return; }
-  const text=filled.map(c=>chordName(c.root,c.quality)).join(" → ");
+  const text=filled.map(c=>chordNameInv(c.root,c.quality,c.inv||0)).join(" → ");
   try{ await navigator.clipboard.writeText(text); toast("進行をコピーしました: "+text); }
   catch(e){ toast("コピーできませんでした: "+text); }
 });
@@ -538,7 +655,7 @@ $("saveProg").addEventListener("click",()=>{
   const filled=prog.filter(Boolean);
   if(!filled.length){ toast("枠に和音が入っていません"); return; }
   const name=$("shelfName").value.trim()||("進行 "+(state.shelf.length+1));
-  const chords=prog.map(c=>c?{root:c.root,quality:c.quality}:null);
+  const chords=prog.map(c=>c?cleanChord(c):null);
   const dup=state.shelf.findIndex(it=>it.name===name);
   if(dup>=0) state.shelf.splice(dup,1);
   state.shelf.unshift({name,chords});
@@ -559,7 +676,7 @@ document.addEventListener("keydown",e=>{
   if(midi){ tone(midi,0,1.4,0.2); flashKey(midi); }
 });
 buildKeys(); buildChips();
-root=state.draft.root; quality=state.draft.quality;
+root=state.draft.root; quality=state.draft.quality; inv=state.draft.inv;
 prog=state.draft.prog.map(c=>c?{...c}:null);
 $("tempo").value=state.draft.tempo; $("tempoVal").textContent=state.draft.tempo+" BPM";
 $("keySelect").value=state.draft.key;
